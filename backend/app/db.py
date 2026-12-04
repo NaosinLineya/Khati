@@ -67,17 +67,9 @@ INSERT INTO reports (
 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 """
 
-_CHECK_DEMO_EXISTS_SQL = """
-SELECT 1
-FROM reports
-WHERE is_demo = 1
-  AND product_name = ?
-  AND ((batch_no IS NULL AND ? IS NULL) OR LOWER(batch_no) = LOWER(?))
-  AND issue_type = ?
-  AND lat = ?
-  AND lng = ?
-LIMIT 1
-"""
+_DELETE_DEMO_REPORTS_SQL = "DELETE FROM reports WHERE is_demo = 1"
+
+_COUNT_DEMO_REPORTS_SQL = "SELECT COUNT(*) AS cnt FROM reports WHERE is_demo = 1"
 
 
 def get_database_path() -> Path:
@@ -194,27 +186,15 @@ def seed_demo_reports(
     *,
     db_path: Path | None = None,
 ) -> tuple[int, int]:
-    """Idempotently insert demo (ReportCreate, created_at) items.
+    """Replace existing demo rows with the given (ReportCreate, created_at) items.
 
-    Returns (inserted_count, total_demo_count).
+    User-submitted reports (is_demo = 0) are preserved.
+    Returns (replaced_count, total_demo_count).
     """
-    inserted = 0
     with _open_connection(db_path) as conn:
+        delete_cursor = conn.execute(_DELETE_DEMO_REPORTS_SQL)
+        replaced = delete_cursor.rowcount if delete_cursor.rowcount >= 0 else 0
         for payload, created_at in items:
-            exists = conn.execute(
-                _CHECK_DEMO_EXISTS_SQL,
-                (
-                    payload.product_name,
-                    payload.batch_no,
-                    payload.batch_no,
-                    payload.issue_type,
-                    payload.lat,
-                    payload.lng,
-                ),
-            ).fetchone()
-            if exists is not None:
-                continue
-
             conn.execute(
                 _INSERT_REPORT_SQL,
                 (
@@ -228,12 +208,9 @@ def seed_demo_reports(
                     1,
                 ),
             )
-            inserted += 1
 
-        total_row = conn.execute(
-            "SELECT COUNT(*) AS cnt FROM reports WHERE is_demo = 1"
-        ).fetchone()
+        total_row = conn.execute(_COUNT_DEMO_REPORTS_SQL).fetchone()
         conn.commit()
 
     total_demo = int(total_row["cnt"]) if total_row is not None else 0
-    return inserted, total_demo
+    return replaced, total_demo

@@ -33,7 +33,7 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Optionally seed 12 demo community reports (idempotent):
+Optionally seed (or refresh) 12 fictional demo community reports:
 
 ```bash
 python scripts/seed_demo.py
@@ -72,7 +72,7 @@ Create and list community reports:
 ```bash
 curl -X POST http://127.0.0.1:8000/reports \
   -H "Content-Type: application/json" \
-  -d '{"product_name":"Pran Mustard Oil 500ml","batch_no":"DEMO-B042","issue_type":"counterfeit_suspected","lat":23.7515,"lng":90.3928,"note":"Blurry seal"}'
+  -d '{"product_name":"Sunrise Mustard Oil 500ml","batch_no":"DEMO-B042","issue_type":"counterfeit_suspected","lat":23.7515,"lng":90.3928,"note":"Blurry seal"}'
 
 curl "http://127.0.0.1:8000/reports?batch_no=demo-b042"
 ```

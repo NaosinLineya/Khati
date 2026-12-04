@@ -1,4 +1,4 @@
-"""Seed 12 realistic demo community reports around Dhaka, Chattogram, and Sylhet."""
+"""Seed 12 fictional demo community reports around Dhaka, Chattogram, and Sylhet."""
 
 import sys
 from pathlib import Path
@@ -18,7 +18,7 @@ DEMO_REPORTS: list[tuple[ReportCreate, str]] = [
     # --- Dhaka (4 reports) ---
     (
         ReportCreate(
-            product_name="Pran Mustard Oil 500ml",
+            product_name="Sunrise Mustard Oil 500ml",
             batch_no="DEMO-B042",
             issue_type="counterfeit_suspected",
             lat=23.7515,
@@ -29,8 +29,8 @@ DEMO_REPORTS: list[tuple[ReportCreate, str]] = [
     ),
     (
         ReportCreate(
-            product_name="Cerelac Wheat & Milk 400g",
-            batch_no="CL-2509",
+            product_name="Little Star Baby Cereal 400g",
+            batch_no="LS-2509",
             issue_type="expired",
             lat=23.8069,
             lng=90.3687,
@@ -40,8 +40,8 @@ DEMO_REPORTS: list[tuple[ReportCreate, str]] = [
     ),
     (
         ReportCreate(
-            product_name="Radhuni Turmeric Powder 200g",
-            batch_no="RT-881",
+            product_name="Golden Fields Spice Mix 200g",
+            batch_no="GF-881",
             issue_type="adulterated",
             lat=23.7461,
             lng=90.3742,
@@ -51,7 +51,7 @@ DEMO_REPORTS: list[tuple[ReportCreate, str]] = [
     ),
     (
         ReportCreate(
-            product_name="Fair & Lovely Glow Cream 50g",
+            product_name="Rose Petal Face Cream 50g",
             batch_no=None,
             issue_type="no_batch_info",
             lat=23.8693,
@@ -63,7 +63,7 @@ DEMO_REPORTS: list[tuple[ReportCreate, str]] = [
     # --- Chattogram (4 reports) ---
     (
         ReportCreate(
-            product_name="Pran Mustard Oil 500ml",
+            product_name="Sunrise Mustard Oil 500ml",
             batch_no="DEMO-B042",
             issue_type="counterfeit_suspected",
             lat=22.3257,
@@ -74,8 +74,8 @@ DEMO_REPORTS: list[tuple[ReportCreate, str]] = [
     ),
     (
         ReportCreate(
-            product_name="Rupchanda Fortified Soyabean Oil 5L",
-            batch_no="RP-410A",
+            product_name="Riverbend Soyabean Oil 5L",
+            batch_no="RB-410A",
             issue_type="expired",
             lat=22.3591,
             lng=91.8215,
@@ -85,8 +85,8 @@ DEMO_REPORTS: list[tuple[ReportCreate, str]] = [
     ),
     (
         ReportCreate(
-            product_name="ACI Pure Chili Powder 200g",
-            batch_no="ACI-119",
+            product_name="Golden Fields Chili Powder 200g",
+            batch_no="GF-119",
             issue_type="adulterated",
             lat=22.3575,
             lng=91.8397,
@@ -96,8 +96,8 @@ DEMO_REPORTS: list[tuple[ReportCreate, str]] = [
     ),
     (
         ReportCreate(
-            product_name="Lactogen 1 Infant Formula 400g",
-            batch_no="LG-902",
+            product_name="Moonbeam Infant Formula 400g",
+            batch_no="MB-902",
             issue_type="other",
             lat=22.3372,
             lng=91.7851,
@@ -108,7 +108,7 @@ DEMO_REPORTS: list[tuple[ReportCreate, str]] = [
     # --- Sylhet (4 reports) ---
     (
         ReportCreate(
-            product_name="Pran Mustard Oil 500ml",
+            product_name="Sunrise Mustard Oil 500ml",
             batch_no="DEMO-B042",
             issue_type="adulterated",
             lat=24.8949,
@@ -119,8 +119,8 @@ DEMO_REPORTS: list[tuple[ReportCreate, str]] = [
     ),
     (
         ReportCreate(
-            product_name="Parachute Coconut Oil 200ml",
-            batch_no="PC-774",
+            product_name="Palm Grove Coconut Oil 200ml",
+            batch_no="PG-774",
             issue_type="counterfeit_suspected",
             lat=24.9046,
             lng=91.8673,
@@ -130,8 +130,8 @@ DEMO_REPORTS: list[tuple[ReportCreate, str]] = [
     ),
     (
         ReportCreate(
-            product_name="Teer Soyabean Oil 2L",
-            batch_no="TR-308",
+            product_name="Harvest Gold Soyabean Oil 2L",
+            batch_no="HG-308",
             issue_type="expired",
             lat=24.8965,
             lng=91.8842,
@@ -141,7 +141,7 @@ DEMO_REPORTS: list[tuple[ReportCreate, str]] = [
     ),
     (
         ReportCreate(
-            product_name="Meril Baby Lotion 200ml",
+            product_name="Soft Cloud Baby Lotion 200ml",
             batch_no=None,
             issue_type="no_batch_info",
             lat=24.9012,
@@ -154,7 +154,7 @@ DEMO_REPORTS: list[tuple[ReportCreate, str]] = [
 
 
 def seed(db_path: Path | None = None) -> tuple[int, int]:
-    """Insert demo reports into SQLite without duplicating existing demo records."""
+    """Replace existing demo reports in SQLite without creating duplicates."""
     target = db_path or get_database_path()
     return seed_demo_reports(DEMO_REPORTS, db_path=target)
 
@@ -162,10 +162,10 @@ def seed(db_path: Path | None = None) -> tuple[int, int]:
 def main() -> int:
     """Run the demo seed script and print a short status summary."""
     target = get_database_path()
-    inserted, total_demo = seed(target)
+    replaced, total_demo = seed(target)
     print(
-        f"Seeded {inserted} new demo report(s) into {target} "
-        f"(total demo reports: {total_demo})."
+        f"Seeded {total_demo} demo report(s) into {target} "
+        f"(replaced {replaced} previous demo row(s))."
     )
     return 0
 

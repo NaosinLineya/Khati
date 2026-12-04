@@ -5,7 +5,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from app.db import insert_report
 from app.main import app
+from app.schemas import ReportCreate
 from scripts import seed_demo
 
 REPORT_KEYS = {
@@ -38,7 +40,7 @@ def client(temp_db_path: Path) -> TestClient:
 
 def _valid_payload(**overrides: object) -> dict[str, object]:
     payload: dict[str, object] = {
-        "product_name": "Pran Mustard Oil 500ml",
+        "product_name": "Sunrise Mustard Oil 500ml",
         "batch_no": "B-101",
         "issue_type": "counterfeit_suspected",
         "lat": 23.7515,
@@ -61,7 +63,7 @@ def test_create_and_list_valid_report_creates_missing_folder(
     created = res.json()
     assert set(created.keys()) == REPORT_KEYS
     assert isinstance(created["id"], int)
-    assert created["product_name"] == "Pran Mustard Oil 500ml"
+    assert created["product_name"] == "Sunrise Mustard Oil 500ml"
     assert created["batch_no"] == "B-101"
     assert created["issue_type"] == "counterfeit_suspected"
     assert created["lat"] == pytest.approx(23.7515)
@@ -74,7 +76,7 @@ def test_create_and_list_valid_report_creates_missing_folder(
     res_minimal = client.post(
         "/reports",
         json={
-            "product_name": "Meril Baby Lotion",
+            "product_name": "Soft Cloud Baby Lotion",
             "issue_type": "no_batch_info",
             "lat": 24.9012,
             "lng": 91.8548,
@@ -219,7 +221,7 @@ def test_reports_preserve_cors_headers_for_frontend_origin(client: TestClient) -
     assert res.headers.get("access-control-allow-origin") == "http://localhost:5173"
 
 
-def test_seed_demo_inserts_12_idempotent_reports_with_shared_batch(
+def test_seed_demo_replaces_demo_rows_idempotently_with_shared_batch(
     client: TestClient,
     temp_db_path: Path,
 ) -> None:
@@ -229,21 +231,35 @@ def test_seed_demo_inserts_12_idempotent_reports_with_shared_batch(
         json=_valid_payload(product_name="User Report Item", batch_no="USR-1"),
     ).json()
 
-    inserted_first, total_first = seed_demo.seed(temp_db_path)
-    assert inserted_first == 12
+    # Simulate an older demo row that should be replaced on re-seed
+    insert_report(
+        ReportCreate(
+            product_name="Legacy Demo Oil",
+            batch_no="OLD-1",
+            issue_type="other",
+            lat=23.75,
+            lng=90.39,
+        ),
+        is_demo=True,
+        db_path=temp_db_path,
+    )
+
+    replaced_first, total_first = seed_demo.seed(temp_db_path)
+    assert replaced_first == 1
     assert total_first == 12
 
-    # Second run must not create duplicates
-    inserted_second, total_second = seed_demo.seed(temp_db_path)
-    assert inserted_second == 0
+    # Second run replaces the 12 demo rows instead of duplicating them
+    replaced_second, total_second = seed_demo.seed(temp_db_path)
+    assert replaced_second == 12
     assert total_second == 12
 
     all_reports = client.get("/reports").json()
     assert len(all_reports) == 13
     demo_reports = [item for item in all_reports if item["is_demo"] is True]
     assert len(demo_reports) == 12
+    assert all(item["product_name"] != "Legacy Demo Oil" for item in demo_reports)
     assert any(item["id"] == user_report["id"] and item["is_demo"] is False for item in all_reports)
 
     shared_batch = client.get("/reports", params={"batch_no": "demo-b042"}).json()
     assert len(shared_batch) == 3
-    assert len({item["product_name"] for item in shared_batch}) == 1
+    assert {item["product_name"] for item in shared_batch} == {"Sunrise Mustard Oil 500ml"}
