@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, ChevronRight, LoaderCircle, MapPin, Search, WifiOff } from 'lucide-react'
+import { AlertTriangle, ChevronRight, MapPin, Search, WifiOff } from 'lucide-react'
 import MapView from '../components/MapView.jsx'
 import { getReports } from '../api.js'
 import { formatReportDate } from '../utils/dates.js'

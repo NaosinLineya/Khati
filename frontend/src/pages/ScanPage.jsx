@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { AlertTriangle, Check, CheckCircle2, ChevronRight, CircleHelp, Clock3, ImagePlus, LoaderCircle, RotateCcw, ShieldAlert, ShieldCheck, Trash2, Upload, X } from 'lucide-react'
+import { AlertTriangle, Check, CheckCircle2, ChevronRight, CircleHelp, Clock3, ImagePlus, LoaderCircle, RotateCcw, ShieldAlert, ShieldCheck, Trash2, Upload } from 'lucide-react'
 import { analyzeImages, ApiError, evaluateExtracted, getReports } from '../api.js'
 import { formatDate } from '../utils/dates.js'
 import { resizeImage } from '../utils/images.js'
@@ -36,7 +36,7 @@ function PhotoSlot({ slot, index, image, onChoose, onRemove, disabled }) {
       {image ? (
         <>
           <img className="photo-thumb" src={image.preview} alt={`${slot.title} preview`} />
-          <div className="photo-slot-info"><strong>{slot.title}</strong><span>Photo added</span></div>
+          <div className="photo-slot-info"><strong>{slot.title}</strong><span>{slot.hint}</span></div>
           <button type="button" className="icon-button remove-photo" onClick={() => onRemove(image.id)} aria-label={`Remove ${slot.title} photo`} disabled={disabled}><Trash2 size={17} /></button>
         </>
       ) : (
@@ -157,7 +157,8 @@ export default function ScanPage() {
     try {
       const evaluation = await evaluateExtracted(extracted)
       setResult({ ...result, extracted, verdict: evaluation.verdict, reasons: evaluation.reasons })
-      setBatchReports(extracted.batch_no ? await getReports(extracted.batch_no).catch(() => []) : [])
+      setBatchReports([])
+      if (extracted.batch_no) getReports(extracted.batch_no).then(setBatchReports).catch(() => setBatchReports([]))
       setUpdated(true)
       setEditMode(false)
     } catch (issue) {

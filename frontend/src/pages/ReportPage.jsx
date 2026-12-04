@@ -74,7 +74,8 @@ export default function ReportPage() {
     } catch (error) {
       if (error instanceof ApiError && error.status === 422) {
         const detail = error.details?.detail
-        setErrors({ form: Array.isArray(detail) ? detail.map((item) => `${item.loc?.at(-1) || 'Field'}: ${item.msg}`).join(' ') : String(detail || 'Some details were not accepted. Check the form and try again.') })
+        const fieldLabels = { product_name: 'Product name', batch_no: 'Batch number', issue_type: 'Issue type', lat: 'Location', lng: 'Location', note: 'Note' }
+        setErrors({ form: Array.isArray(detail) ? detail.map((item) => `${fieldLabels[item.loc?.at(-1)] || 'Details'}: ${item.msg}`).join(' ') : String(detail || 'Some details were not accepted. Check the form and try again.') })
       } else {
         setErrors({ form: error instanceof ApiError && error.status === 0 ? error.message : 'Your report could not be sent. Please try again.' })
       }

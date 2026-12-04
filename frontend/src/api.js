@@ -59,7 +59,3 @@ export function createReport(payload) {
     body: JSON.stringify(payload),
   })
 }
-
-export function getHealth() {
-  return request('/health')
-}
