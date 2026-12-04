@@ -1,4 +1,4 @@
-"""CLI helper to test Gemini vision label extraction on a local image file."""
+"""CLI helper to test Gemini vision label extraction on 1-5 local image files."""
 
 import argparse
 import json
@@ -9,24 +9,32 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from app.vision import VisionError, extract_label_from_image_file  # noqa: E402
+from app.vision import VisionError, extract_label_from_image_files  # noqa: E402
 
 
 def main() -> int:
-    """Parse CLI arguments, extract label fields from the image, and print JSON."""
+    """Parse CLI arguments, extract merged label fields from images, and print JSON."""
     parser = argparse.ArgumentParser(
-        description="Run Gemini vision label extraction on a product image."
+        description="Run Gemini vision label extraction on 1 to 5 product images."
     )
-    parser.add_argument("image_path", help="Path to the product label image file.")
+    parser.add_argument(
+        "image_paths",
+        nargs="+",
+        help="Paths to 1-5 product label image files.",
+    )
     args = parser.parse_args()
 
     try:
-        extracted = extract_label_from_image_file(args.image_path)
+        result = extract_label_from_image_files(args.image_paths)
     except (FileNotFoundError, VisionError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 
-    print(json.dumps(extracted.model_dump(), indent=2))
+    output = result.extracted.model_dump()
+    if result.conflicts:
+        output["conflicts"] = result.conflicts
+
+    print(json.dumps(output, indent=2))
     return 0
 
 

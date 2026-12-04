@@ -9,7 +9,7 @@ of suspicious products.
 
 ## Scope (MVP only)
 IN:
-1. Upload or take a photo of a product label.
+1. Upload or take 1 to 5 photos of a product (front, batch/dates side, BSTI side, other).
 2. A vision API extracts: batch number, MFG date, EXP date, BSTI mark seen (yes/no),
    product category, and confidence.
 3. A rule engine returns a verdict (EXPIRED, SUSPICIOUS, LOOKS_OK, UNREADABLE)
@@ -37,7 +37,13 @@ docs/       SPEC.md, AGENT_PROMPTS.md, lean canvas, screenshots
 
 ## API contract
 
-POST /analyze (multipart form, field "image")
+POST /analyze (multipart form, repeated field "images", 1 to 5 files)
+Limits: max 5 files, max 5 MB per file, max 15 MB total, images only.
+Fields found on any photo are merged into one result. If photos disagree on a
+value, return the most legible one, lower the confidence, and add a reason
+noting the conflict.
+Errors: 400 for no files, more than 5 files, a non-image file, or a file or
+total over the size limit; 502 for a Gemini error; 504 for a timeout.
 Response 200:
 {
   "extracted": {

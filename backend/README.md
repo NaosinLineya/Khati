@@ -1,11 +1,14 @@
 # Khati Backend
 
-FastAPI backend for Khati (Milestone M2: Gemini vision label extraction).
+FastAPI backend for Khati: multi-image Gemini vision label extraction and rule engine evaluation.
 
 ## Endpoints
 
 - `GET /health` — returns `{"status": "ok"}`
-- `POST /analyze` — accepts a multipart form image upload (field name `image`), sends it to the Gemini vision API, and returns the extracted label fields plus placeholder `verdict` and `reasons` (rule engine is Milestone M3)
+- `POST /analyze` — accepts 1 to 5 image files in a repeated multipart form field named `images` (max 5 files, max 5 MB per file, max 15 MB total, images only), sends all photos to Gemini in a single request (35s timeout), merges extracted fields, runs the rule engine, and returns `extracted`, `verdict`, and `reasons` (including any cross-photo conflict notes).
+  - `400`: no files, more than 5 files, file over 5 MB, total over 15 MB, or non-image file
+  - `502`: Gemini API or invalid model response error
+  - `504`: Gemini request timed out after 35 seconds
 
 Interactive API docs are available at `http://127.0.0.1:8000/docs` while running.
 
@@ -42,14 +45,25 @@ Health check:
 curl http://127.0.0.1:8000/health
 ```
 
-Upload an image to `/analyze`:
+Upload 1 to 5 images to `/analyze`:
 
 ```bash
-curl -X POST http://127.0.0.1:8000/analyze -F "image=@sample.jpg"
+curl -X POST http://127.0.0.1:8000/analyze \
+  -F "images=@front.jpg" \
+  -F "images=@batch.jpg"
 ```
 
-Run the CLI helper directly on an image file:
+Run the CLI helper directly on one or more image files:
 
 ```bash
-python scripts/try_image.py path/to/sample.jpg
+python scripts/try_image.py path/to/front.jpg path/to/batch.jpg
+```
+
+## Running Tests
+
+From the `backend/` directory (with dev dependencies installed):
+
+```bash
+pip install -r requirements-dev.txt
+pytest
 ```

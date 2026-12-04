@@ -22,6 +22,7 @@ class ExtractedLabel(BaseModel):
     batch_no: str | None = None
     mfg_date: str | None = None
     exp_date: str | None = None
+    date_text_raw: str | None = None
     bsti_mark_seen: bool
     confidence: float = Field(ge=0.0, le=1.0)
 
