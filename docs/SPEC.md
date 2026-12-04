@@ -59,8 +59,14 @@ Response 200:
   "reasons": [string]
 }
 
-GET /reports -> [{id, product_name, issue_type, lat, lng, note, created_at}]
+GET /reports -> [{id, product_name, batch_no, issue_type, lat, lng, note,
+                  created_at, is_demo}]  (newest first)
+  Optional filter: GET /reports?batch_no=ABC123
 POST /reports (JSON) -> created report
+  Required: product_name, issue_type, lat, lng
+  Optional: batch_no (max 50 chars), note (max 500 chars)
+  issue_type: expired | counterfeit_suspected | adulterated | no_batch_info | other
+  Errors: 422 for invalid input
 GET /health -> {"status": "ok"}
 
 ## Rule engine (backend/app/rules.py)
@@ -72,8 +78,9 @@ Rules, applied in order, collecting reasons:
 4. If shelf life (exp minus mfg) is outside a plausible range for the category
    (e.g. oil 6-36 months, baby food 6-30 months) -> SUSPICIOUS.
 5. If batch_no is null -> SUSPICIOUS ("no batch number found").
-6. If bsti_mark_seen is false for categories that normally carry it -> SUSPICIOUS
-   ("no BSTI mark visible"; this is a hint, not proof).
+6. 6. If bsti_mark_seen is false, add an informational note to reasons only
+   (e.g. "No BSTI mark visible; imported products may not carry one").
+   This never changes the verdict by itself.
 7. Otherwise LOOKS_OK.
 Verdict priority: EXPIRED > SUSPICIOUS > UNREADABLE > LOOKS_OK.
 Date parsing must handle formats like 12/2026, DEC 2026, 12-12-26, 12.12.2026.
