@@ -1,13 +1,27 @@
-"""Khati backend API (Milestone M1 skeleton)."""
+"""Khati backend API (Milestone M2: Gemini vision label extraction)."""
 
-from typing import Literal
+from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, File, UploadFile
+from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
 
-load_dotenv()
+from app.schemas import (
+    AnalyzeResponse,
+    CategoryType,
+    ExtractedLabel,
+    HealthResponse,
+    VerdictType,
+)
+from app.vision import (
+    InvalidImageError,
+    InvalidVisionResponseError,
+    MissingApiKeyError,
+    VisionModelError,
+    extract_label_from_image_bytes,
+)
+
+load_dotenv(dotenv_path=Path(__file__).resolve().parents[1] / ".env", override=False)
 
 LOCAL_FRONTEND_ORIGINS = [
     "http://localhost:5173",
@@ -15,36 +29,6 @@ LOCAL_FRONTEND_ORIGINS = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
 ]
-
-CategoryType = Literal["oil", "spice", "baby_food", "cosmetic", "other"]
-VerdictType = Literal["EXPIRED", "SUSPICIOUS", "LOOKS_OK", "UNREADABLE"]
-
-
-class HealthResponse(BaseModel):
-    """Health check response schema."""
-
-    status: Literal["ok"]
-
-
-class ExtractedLabel(BaseModel):
-    """Structured label fields extracted from a product photo."""
-
-    product_name: str | None = None
-    category: CategoryType | None = None
-    batch_no: str | None = None
-    mfg_date: str | None = None
-    exp_date: str | None = None
-    bsti_mark_seen: bool
-    confidence: float = Field(ge=0.0, le=1.0)
-
-
-class AnalyzeResponse(BaseModel):
-    """Response schema for POST /analyze."""
-
-    extracted: ExtractedLabel
-    verdict: VerdictType
-    reasons: list[str]
-
 
 app = FastAPI(title="Khati API", version="0.1.0")
 
@@ -65,20 +49,26 @@ async def health() -> HealthResponse:
 
 @app.post("/analyze", response_model=AnalyzeResponse)
 async def analyze(image: UploadFile = File(...)) -> AnalyzeResponse:
-    """Accept an uploaded product label image and return a placeholder analysis."""
-    await image.read()
-    await image.close()
+    """Accept an uploaded product label image, extract fields via Gemini, and return analysis."""
+    try:
+        image_bytes = await image.read()
+    finally:
+        await image.close()
+
+    try:
+        extracted = await extract_label_from_image_bytes(
+            image_bytes=image_bytes,
+            declared_content_type=image.content_type,
+        )
+    except InvalidImageError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except MissingApiKeyError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    except (VisionModelError, InvalidVisionResponseError) as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
 
     return AnalyzeResponse(
-        extracted=ExtractedLabel(
-            product_name="Sample Mustard Oil 500ml",
-            category="oil",
-            batch_no="BATCH-001",
-            mfg_date="2026-01-15",
-            exp_date="2027-01-15",
-            bsti_mark_seen=True,
-            confidence=0.95,
-        ),
+        extracted=extracted,
         verdict="LOOKS_OK",
-        reasons=["Placeholder response (vision extraction and rule engine not yet wired)."],
+        reasons=["Placeholder response (rule engine not yet wired)."],
     )
